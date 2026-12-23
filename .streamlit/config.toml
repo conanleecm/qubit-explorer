@@ -1,0 +1,8 @@
+[theme]
+base = "dark"
+primaryColor = "#2563EB"
+backgroundColor = "#0B1220"
+secondaryBackgroundColor = "#172338"
+textColor = "#F3F7FF"
+font = "'Exo 2':https://fonts.googleapis.com/css2?family=Exo+2:wght@400..700&display=swap"
+headingFont = "Orbitron:https://fonts.googleapis.com/css2?family=Orbitron:wght@400..700&display=swap"

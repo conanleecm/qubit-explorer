@@ -1,0 +1,11 @@
+# Virtual environments
+.venv/
+venv/
+
+# Python-generated files
+__pycache__/
+*.pyc
+
+# Private configuration
+.env
+.streamlit/secrets.toml
