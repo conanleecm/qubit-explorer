@@ -1,8 +1,47 @@
 import streamlit as st
 from puzzles import levels, gate_descriptions
-from quantum import get_probabilities, are_states_equivalent, gate_functions, get_state_name
-def format_state(state):
-    return f"[{state[0]:.3g}, {state[1]:.3g}]"
+from quantum import (
+    get_probabilities,
+    are_states_equivalent,
+    gate_functions,
+    get_state_name,
+)
+from formatting import format_state
+
+
+def display_state(label, state):
+    with st.container(border=True):
+        state_name = get_state_name(state)
+
+        if state_name == "Other state":
+            state_name = "Superposition"
+
+        st.metric(label, state_name)
+        st.write(f"State vector: {format_state(state)}")
+
+
+def save_level_progress():
+    index = st.session_state.level_index
+
+    saved_level = {
+        "state": st.session_state.state.copy(),
+        "gate_history": st.session_state.gate_history.copy(),
+    }
+
+    st.session_state.level_progress[index] = saved_level
+
+
+def load_level_progress(index):
+    if index in st.session_state.level_progress:
+        saved_level = st.session_state.level_progress[index]
+        st.session_state.state = saved_level["state"].copy()
+        st.session_state.gate_history = saved_level["gate_history"].copy()
+
+    else:
+        level = levels[index]
+        st.session_state.state = level["initial_state"].copy()
+        st.session_state.gate_history = []
+
 
 if "screen" not in st.session_state:
     st.session_state.screen = "intro"
@@ -91,11 +130,16 @@ if st.session_state.screen == "intro":
     )
 
     st.write(
-        r"| Quantum state | State vector |" "\n"
-        r"| --- | --- |" "\n"
-        r"| \|0⟩ | [1, 0] |" "\n"
-        r"| \|1⟩ | [0, 1] |" "\n"
-        r"| \|+⟩ | [0.707, 0.707] (rounded) |" "\n"
+        r"| Quantum state | State vector |"
+        "\n"
+        r"| --- | --- |"
+        "\n"
+        r"| \|0⟩ | [1, 0] |"
+        "\n"
+        r"| \|1⟩ | [0, 1] |"
+        "\n"
+        r"| \|+⟩ | [0.707, 0.707] (rounded) |"
+        "\n"
         r"| \|-⟩ | [0.707, -0.707] (rounded) |"
     )
 
@@ -140,7 +184,8 @@ if st.session_state.screen == "intro":
         "| --- | --- | --- |\n"
         "| I | Identity | Leaves the qubit's state unchanged.|\n"
         "| X | Pauli-X | Swaps the two amplitudes, changing \\|0⟩ to \\|1⟩ and vice versa. |\n"
-        "| H | Hadamard | Transforms \\|0⟩ or \\|1⟩ into a superposition with equal probabilities of measuring 0 or 1. |"
+        "| H | Hadamard | Transforms \\|0⟩ or \\|1⟩ into a superposition with equal probabilities of measuring 0 or 1. |\n"
+        "| Z | Pauli-Z | Reverses the sign of the second amplitude. |"
     )
 
     st.write(
@@ -163,11 +208,157 @@ if st.session_state.screen == "intro":
     else:
         button_label = "Resume Lab"
     if st.button(button_label, width="stretch", type="primary"):
-            st.session_state.screen = "lab"
-            st.rerun()
+        st.session_state.screen = "lab"
+        st.rerun()
 
     st.stop()
-    
+
+if st.session_state.screen == "intermediate":
+    st.header("Beyond Real Amplitudes")
+
+    st.write("Let's explore complex amplitudes and phase.")
+
+    st.subheader("1. Complex Amplitudes")
+
+    st.write(
+        "So far, we have used real numbers to represent quantum amplitudes. "
+        "However, amplitudes can also be complex numbers.\n\n"
+        "Complex numbers can include the imaginary unit i, defined as:"
+    )
+
+    st.latex(r"i\times i=-1")
+
+    st.write("A complex number contains a real part and an imaginary part.")
+
+    st.latex(r"0.3+0.4i")
+
+    st.write("In this example, 0.3 is the real part and 0.4 is the imaginary part.")
+
+    st.divider()
+
+    st.subheader("2. Probabilities with Complex Amplitudes")
+
+    st.write(
+        "Just as before, the probability of a measurement outcome "
+        "is found by squaring the absolute value of its amplitude. \n"
+        "For a complex amplitude, square the real and imaginary parts "
+        "and add them together."
+    )
+
+    st.latex(r"|a+bi|^2=a^2+b^2")
+
+    st.write("**Example:** Consider the amplitude:")
+
+    st.latex(r"0.3+0.4i")
+
+    st.latex(r"|0.3+0.4i|^2=0.3^2+0.4^2=0.25=25\%")
+
+    st.progress(0.25)
+
+    st.divider()
+
+    st.subheader("3. Understanding Phase")
+
+    st.write(
+        "A complex amplitude can be represented as an arrow on a plane. "
+        "The horizontal axis represents its real part, "
+        "while the vertical axis represents its imaginary part.\n\n"
+        "The length of the arrow represents its absolute value. "
+        "The angle measured from the positive real axis is called its phase."
+    )
+
+    st.write(
+        "Changing the phase rotates the arrow without changing its length. "
+        "Therefore, the probability associated with that amplitude remains unchanged."
+    )
+
+    st.divider()
+
+    st.subheader("4. Relative and Global Phase")
+
+    st.write(
+        "When both amplitudes are nonzero, the difference between their "
+        "phases is called **relative phase**.\n\n"
+        "Changing the relative phase can change the quantum state "
+        "even when the probabilities of measuring 0 and 1 remain unchanged."
+    )
+
+    st.markdown(
+        "| State vector (rounded) | Relative phase |\n"
+        "| --- | --- |\n"
+        "| [0.707, 0.707] | 0° |\n"
+        "| [0.707, −0.707] | 180° |"
+    )
+
+    st.write(
+        "Both states have equal probabilities of measuring 0 and 1, "
+        "but they are different quantum states.\n\n"
+        "In contrast, rotating both amplitudes by the same angle "
+        "does not change their relative phase. "
+        "This is called a **global phase change** and does not change the physical quantum state."
+    )
+
+    st.divider()
+
+    st.subheader("5. Additional Quantum Gates")
+
+    st.write(
+        "In Level 5, you used the Z gate to reverse the sign of the second amplitude. "
+        "This is equivalent to changing its phase by 180°.\n\n"
+        "The following gates allow us to explore more complex quantum transformations."
+    )
+
+    st.markdown(
+        "| Gate | Name | Function |\n"
+        "| --- | --- | --- |\n"
+        "| Z | Pauli-Z | Multiplies the second amplitude by −1 (180° phase change). |\n"
+        "| S | Phase | Multiplies the second amplitude by i (90° phase change). |\n"
+        "| Y | Pauli-Y | Swaps the amplitudes, then multiplies the first by −i and the second by i. |\n"
+        "| T | 45° Phase | Multiplies the second amplitude by $\\frac{1+i}{\\sqrt{2}}$ (45° phase change). |"
+    )
+
+    st.write(
+        "The Z, S and T gates change the phase of the second amplitude without changing its absolute value. "
+        "Therefore, the probabilities of measuring 0 or 1 remain unchanged.\n\n"
+        "The Y gate, however, swaps these probabilities."
+    )
+
+    st.divider()
+
+    st.subheader("6. Phase and Quantum Interference")
+
+    st.write(
+        "Recall from Level 4 that quantum states with the same probabilities "
+        "of measuring 0 and 1 can behave differently when gates are applied.\n\n"
+        "The Hadamard gate adds and subtracts the two amplitudes, "
+        "then divides each result by $\\sqrt{2}$."
+    )
+
+    st.latex(
+        r"[a,b]\rightarrow" r"\left[\frac{a+b}{\sqrt{2}},\frac{a-b}{\sqrt{2}}\right]"
+    )
+
+    st.markdown(
+        "| Initial state vector (rounded) | After applying H |\n"
+        "| --- | --- |\n"
+        "| [0.707, 0.707] | [1, 0] |\n"
+        "| [0.707, −0.707] | [0, 1] |"
+    )
+
+    st.write(
+        "Although the two initial states have the same probabilities of measuring 0 and 1, "
+        "their different relative phases lead to different results.\n\n"
+        "This is an example of **quantum interference**, where amplitudes reinforce or cancel each other."
+    )
+
+    st.divider()
+
+    if st.button("Continue Lab", width="stretch", type="primary"):
+        st.session_state.screen = "lab"
+        st.rerun()
+
+    st.stop()
+
 with st.sidebar.expander("How to Play", expanded=False):
     st.write(
         "1. **Observe** — Compare your current and target states. \n"
@@ -177,6 +368,15 @@ with st.sidebar.expander("How to Play", expanded=False):
     )
 if "level_index" not in st.session_state:
     st.session_state.level_index = 0
+
+if "unlocked_level_index" not in st.session_state:
+    st.session_state.unlocked_level_index = 0
+
+if "completed_level_index" not in st.session_state:
+    st.session_state.completed_level_index = -1
+
+if "level_progress" not in st.session_state:
+    st.session_state.level_progress = {}
 
 level = levels[st.session_state.level_index]
 
@@ -192,6 +392,28 @@ if "gate_history" not in st.session_state:
 target_state = level["target_state"].copy()
 puzzle_solved = are_states_equivalent(st.session_state.state, target_state)
 
+with st.sidebar.expander("Levels", expanded=True):
+    for index, puzzle in enumerate(levels):
+        if index <= st.session_state.completed_level_index:
+            button_label = f"✓ Level {puzzle["level_number"]}: {puzzle["level_title"]}"
+        else:
+            button_label = f"Level {puzzle["level_number"]}: {puzzle["level_title"]}"
+        if index == st.session_state.level_index:
+            button_type = "primary"
+        else:
+            button_type = "secondary"
+
+        if st.button(
+            button_label,
+            disabled=index > st.session_state.unlocked_level_index,
+            width="stretch",
+            type=button_type,
+        ):
+            save_level_progress()
+            st.session_state.level_index = index
+            load_level_progress(index)
+            st.rerun()
+
 with st.sidebar.expander("Quantum Gate Guide", expanded=False):
     for gate in level["available_gates"]:
         st.write(gate_descriptions[gate])
@@ -200,17 +422,18 @@ if st.sidebar.button("Review Introduction", width="stretch"):
     st.session_state.screen = "intro"
     st.rerun()
 
+if level["level_number"] >= 6:
+    if st.sidebar.button("Review Intermediate Concepts", width="stretch"):
+        st.session_state.screen = "intermediate"
+        st.rerun()
+
 current_col, target_col = st.columns(2)
 
 with current_col:
-    with st.container(border=True):
-        st.metric("Current State", get_state_name(st.session_state.state))
-        st.write(f"State vector: {format_state(st.session_state.state)}")
+    display_state("Current State", st.session_state.state)
 
 with target_col:
-    with st.container(border=True):
-        st.metric("Target State", get_state_name(target_state))
-        st.write(f"State vector: {format_state(target_state)}")
+    display_state("Target State", target_state)
 
 p0, p1 = get_probabilities(st.session_state.state)
 st.write(f"Probability of measuring 0: {p0:.1%}")
@@ -221,10 +444,12 @@ st.progress(float(p1))
 gate_cols = st.columns(len(level["available_gates"]) + 1)
 
 for index, gate in enumerate(level["available_gates"]):
-    if gate_cols[index].button(gate, disabled=puzzle_solved, width="stretch", type="primary"):
+    if gate_cols[index].button(
+        gate, disabled=puzzle_solved, width="stretch", type="primary"
+    ):
         st.session_state.state = gate_functions[gate](st.session_state.state)
         st.session_state.gate_history.append(gate)
-        st.rerun()    
+        st.rerun()
 
 if gate_cols[-1].button("Reset", width="stretch", type="secondary"):
     st.session_state.state = level["initial_state"].copy()
@@ -233,7 +458,9 @@ if gate_cols[-1].button("Reset", width="stretch", type="secondary"):
     st.rerun()
 
 st.write(f"Applied Gate Sequence: {' → '.join(st.session_state.gate_history)}")
-st.write(f"Moves: {len(st.session_state.gate_history)} | Optimal moves: {level['optimal_moves']}")
+st.write(
+    f"Moves: {len(st.session_state.gate_history)} | Optimal moves: {level['optimal_moves']}"
+)
 
 if not puzzle_solved:
     with st.expander("Need a Hint?", expanded=False):
@@ -246,38 +473,61 @@ if puzzle_solved:
     else:
         st.write("Puzzle solved! Can you find a shorter solution?")
     if format_state(st.session_state.state) != format_state(target_state):
-        st.write("**Note:** Although these state vectors look different, they describe the same quantum state. "
-                "Reversing the signs of both amplitudes does not change the quantum state."
-                )
-    
-    st.subheader("Knowledge Check")
-    answer = st.radio(
-        level["question"], 
-        level["options"],
-        index = None
-    )
+        st.write(
+            "**Note:** Although these state vectors look different, they describe the same quantum state."
+        )
 
-    if answer is not None:
-        if answer == level["correct_answer"]:
-            st.success("Correct!")            
-        else:
-            st.info("Not quite!")
+    st.subheader("Knowledge Check")
+
+    if st.session_state.level_index <= st.session_state.completed_level_index:
+        answer = st.radio(
+            level["question"],
+            level["options"],
+            index=level["options"].index(level["correct_answer"]),
+            disabled=True,
+        )
+    else:
+        answer = st.radio(level["question"], level["options"], index=None)
+
+    if answer == level["correct_answer"]:
+        if st.session_state.level_index > st.session_state.completed_level_index:
+            st.session_state.completed_level_index = st.session_state.level_index
+            st.rerun()
+        st.success("Correct!")
         st.subheader("Lesson Learned")
         st.write(level["learning_note"])
 
+        if st.session_state.level_index < len(levels) - 1:
+            if st.button("Next Level", width="stretch", type="primary"):
+                save_level_progress()
+                st.session_state.level_index += 1
 
-    if st.session_state.level_index < len(levels) - 1:
-        if st.button("Next Level", disabled=answer is None, width="stretch", type="primary"):
-            st.session_state.level_index = st.session_state.level_index + 1
-            level = levels[st.session_state.level_index]
-            st.session_state.state = level["initial_state"].copy()
-            st.session_state.gate_history.clear()
-            st.rerun()
+                is_new_level = (
+                    st.session_state.level_index > st.session_state.unlocked_level_index
+                )
+
+                st.session_state.unlocked_level_index = max(
+                    st.session_state.unlocked_level_index, st.session_state.level_index
+                )
+                level = levels[st.session_state.level_index]
+                load_level_progress(st.session_state.level_index)
+
+                if level["level_number"] == 6 and is_new_level:
+                    st.session_state.screen = "intermediate"
+
+                st.rerun()
+
+        else:
+            st.success("Congratulations! You have successfully completed all levels.")
+
+            if st.button("Play Again", width="stretch", type="primary"):
+                st.session_state.unlocked_level_index = 0
+                st.session_state.completed_level_index = -1
+                st.session_state.level_progress.clear()
+                st.session_state.level_index = 0
+                st.session_state.state = levels[0]["initial_state"].copy()
+                st.session_state.gate_history.clear()
+                st.rerun()
+
     elif answer is not None:
-        st.success("Congratulations! You have successfully completed all levels.")
-        if st.button("Play Again", width="stretch", type="primary"):
-            st.session_state.level_index = 0
-            st.session_state.state = levels[0]["initial_state"].copy()
-            st.session_state.gate_history.clear()
-            st.rerun()
-                    
+        st.info("Not quite!")
