@@ -132,7 +132,7 @@ level_6 = {
 level_7 = {
     "level_number": 7,
     "level_title": "Combine Bit and Phase Flips",
-    "objective": "Transform the initial state into the quantum state represented by [−0.8i, 0.6i].",
+    "objective": "Transform the initial state into the target state.",
     "initial_state": [0.6, 0.8],
     "target_state": [-0.8j, 0.6j],
     "available_gates": ["I", "X", "H", "Z", "S", "Y"],

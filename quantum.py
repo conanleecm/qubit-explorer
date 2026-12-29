@@ -16,8 +16,9 @@ def is_valid_state(state):
         return False
     if len(state) != 2:
         return False
-    if not isinstance((state[0]), (int, float, complex)) or not isinstance(
-        (state[1]), (int, float, complex)
+
+    if not isinstance(state[0], (int, float, complex)) or not isinstance(
+        state[1], (int, float, complex)
     ):
         return False
     p0, p1 = get_probabilities(state)
@@ -101,3 +102,13 @@ def get_state_name(state):
             return name
 
     return "Other state"
+
+
+def get_bloch_coordinates(state):
+    alpha, beta = state
+    x = 2 * (alpha.conjugate() * beta).real
+    y = 2 * (alpha.conjugate() * beta).imag
+    z = abs(alpha) ** 2 - abs(beta) ** 2
+    coordinates = (x, y, z)
+
+    return coordinates

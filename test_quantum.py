@@ -11,6 +11,7 @@ from quantum import (
     apply_t,
     are_states_equivalent,
     get_state_name,
+    get_bloch_coordinates,
 )
 
 assert is_valid_state([1, 0])
@@ -70,6 +71,7 @@ assert not are_states_equivalent([1, 0], [0, 1])
 assert not are_states_equivalent([0.6, 0.8], [0.6, -0.8])
 assert not are_states_equivalent([2, 0], [1, 0])
 assert not are_states_equivalent([1, 0], [2, 0])
+
 assert get_state_name([1, 0]) == "|0⟩"
 assert get_state_name([0, 1]) == "|1⟩"
 assert get_state_name([-1, 0]) == "|0⟩"
@@ -77,4 +79,34 @@ assert get_state_name([0, 1j]) == "|1⟩"
 assert get_state_name(apply_s(apply_h([1, 0]))) == "|+i⟩"
 assert get_state_name(apply_s(apply_h([0, 1]))) == "|−i⟩"
 assert get_state_name(apply_t(apply_h([1, 0]))) == "Other state"
+
+
+def assert_bloch_coordinates(state, expected_coordinates):
+    (
+        x,
+        y,
+        z,
+    ) = get_bloch_coordinates(state)
+    (
+        expected_x,
+        expected_y,
+        expected_z,
+    ) = expected_coordinates
+    assert (
+        abs(x - expected_x) < 0.000001
+        and abs(y - expected_y) < 0.000001
+        and abs(z - expected_z) < 0.000001
+    )
+
+
+assert_bloch_coordinates([1, 0], (0, 0, 1))
+assert_bloch_coordinates([0, 1], (0, 0, -1))
+assert_bloch_coordinates([1 / math.sqrt(2), 1 / math.sqrt(2)], (1, 0, 0))
+assert_bloch_coordinates([1 / math.sqrt(2), -1 / math.sqrt(2)], (-1, 0, 0))
+assert_bloch_coordinates([1 / math.sqrt(2), 1j / math.sqrt(2)], (0, 1, 0))
+assert_bloch_coordinates([1 / math.sqrt(2), -1j / math.sqrt(2)], (0, -1, 0))
+assert_bloch_coordinates([0.6j, 0.8j], get_bloch_coordinates([0.6, 0.8]))
+x, y, z = get_bloch_coordinates([0.6, 0.8j])
+assert abs(x**2 + y**2 + z**2 - 1) < 0.000001
+
 print("All tests passed")

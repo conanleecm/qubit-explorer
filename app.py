@@ -1,12 +1,40 @@
 import streamlit as st
+import math
 from puzzles import levels, gate_descriptions
 from quantum import (
     get_probabilities,
+    calculate_probability,
     are_states_equivalent,
     gate_functions,
     get_state_name,
 )
-from formatting import format_state
+from formatting import format_state, format_amplitude
+from visualizations import create_complex_plane, create_bloch_sphere
+
+
+def scroll_if_requested():
+    if not st.session_state.get("scroll_to_top", False):
+        return
+
+    st.session_state.scroll_to_top = False
+
+    request_id = st.session_state.get("scroll_request_id", 0) + 1
+    st.session_state.scroll_request_id = request_id
+
+    st.html(
+        f"""
+        <script>
+        // Scroll request {request_id}
+        requestAnimationFrame(() => {{
+            requestAnimationFrame(() => {{
+                const main = document.querySelector('[data-testid="stMain"]');
+                if (main) main.scrollTop = 0;
+            }});
+        }});
+        </script>
+        """,
+        unsafe_allow_javascript=True,
+    )
 
 
 def display_state(label, state):
@@ -16,8 +44,8 @@ def display_state(label, state):
         if state_name == "Other state":
             state_name = "Superposition"
 
-        st.metric(label, state_name)
-        st.write(f"State vector: {format_state(state)}")
+        st.metric(f"**{label}**", state_name)
+        st.write(f"**State vector**: {format_state(state)}")
 
 
 def save_level_progress():
@@ -116,7 +144,7 @@ if st.session_state.screen == "intro":
     )
 
     st.write(
-        "**Note:** The probability bars show how likely each measurement outcome is. "
+        "**Note:** The probability bars show how likely it is to measure 0 or 1. "
         "No actual measurement is performed."
     )
 
@@ -124,8 +152,10 @@ if st.session_state.screen == "intro":
     st.subheader("3. State Vectors")
 
     st.write(
-        "A qubit's quantum state can be represented by two numbers, called probability amplitudes. "
-        "We write these numbers together as a state vector, such as [0.6, 0.8]. "
+        "A qubit's quantum state can be represented by two numbers, "
+        "called **probability amplitudes**. "
+        "We write these numbers together as a **state vector**, "
+        "such as [0.6, 0.8]. "
         "The first number corresponds to |0⟩, and the second corresponds to |1⟩."
     )
 
@@ -175,17 +205,17 @@ if st.session_state.screen == "intro":
     st.subheader("4. Quantum Gates")
 
     st.write(
-        "Quantum gates are operations that transform a qubit's quantum state "
+        "**Quantum gates** are operations that transform a qubit's quantum state "
         "in a predictable way."
     )
 
     st.markdown(
         "| Gate | Name | Function |\n"
         "| --- | --- | --- |\n"
-        "| I | Identity | Leaves the qubit's state unchanged.|\n"
-        "| X | Pauli-X | Swaps the two amplitudes, changing \\|0⟩ to \\|1⟩ and vice versa. |\n"
-        "| H | Hadamard | Transforms \\|0⟩ or \\|1⟩ into a superposition with equal probabilities of measuring 0 or 1. |\n"
-        "| Z | Pauli-Z | Reverses the sign of the second amplitude. |"
+        "| **I** | Identity | Leaves the qubit's state unchanged.|\n"
+        "| **X** | Pauli-X | Swaps the two amplitudes, changing \\|0⟩ to \\|1⟩ and vice versa. |\n"
+        "| **H** | Hadamard | Transforms \\|0⟩ or \\|1⟩ into a superposition with equal probabilities of measuring 0 or 1. |\n"
+        "| **Z** | Pauli-Z | Reverses the sign of the second amplitude. |"
     )
 
     st.write(
@@ -209,8 +239,10 @@ if st.session_state.screen == "intro":
         button_label = "Resume Lab"
     if st.button(button_label, width="stretch", type="primary"):
         st.session_state.screen = "lab"
+        st.session_state.scroll_to_top = True
         st.rerun()
 
+    scroll_if_requested()
     st.stop()
 
 if st.session_state.screen == "intermediate":
@@ -222,13 +254,13 @@ if st.session_state.screen == "intermediate":
 
     st.write(
         "So far, we have used real numbers to represent quantum amplitudes. "
-        "However, amplitudes can also be complex numbers.\n\n"
-        "Complex numbers can include the imaginary unit i, defined as:"
+        "However, amplitudes can also be **complex numbers**.\n\n"
+        "Complex numbers can include the **imaginary unit i**, defined as:"
     )
 
     st.latex(r"i\times i=-1")
 
-    st.write("A complex number contains a real part and an imaginary part.")
+    st.write("A complex number contains a **real part** and an **imaginary part**.")
 
     st.latex(r"0.3+0.4i")
 
@@ -239,8 +271,8 @@ if st.session_state.screen == "intermediate":
     st.subheader("2. Probabilities with Complex Amplitudes")
 
     st.write(
-        "Just as before, the probability of a measurement outcome "
-        "is found by squaring the absolute value of its amplitude. \n"
+        "Just as before, to calculate the probability of measuring 0 or 1, "
+        "square the absolute value of the corresponding amplitude.\n\n"
         "For a complex amplitude, square the real and imaginary parts "
         "and add them together."
     )
@@ -262,12 +294,27 @@ if st.session_state.screen == "intermediate":
     st.write(
         "A complex amplitude can be represented as an arrow on a plane. "
         "The horizontal axis represents its real part, "
-        "while the vertical axis represents its imaginary part.\n\n"
-        "The length of the arrow represents its absolute value. "
-        "The angle measured from the positive real axis is called its phase."
+        "while the vertical axis represents its imaginary part."
     )
 
+    phase_degrees = st.slider("**Phase (degrees)**", 0, 360, 45)
+    phase_radians = math.radians(phase_degrees)
+
+    amplitude = 0.5 * math.cos(phase_radians) + 0.5j * math.sin(phase_radians)
+    fig = create_complex_plane(amplitude, phase_degrees)
+    st.plotly_chart(fig, config={"displayModeBar": False})
+
+    amp_col, abs_col, prob_col = st.columns(3)
+    with amp_col:
+        st.write(f"**Amplitude:** {format_amplitude(amplitude)}")
+    with abs_col:
+        st.write(f"**Absolute value:** {abs(amplitude):.2f}")
+    with prob_col:
+        st.write(f"**Associated probability:** {calculate_probability(amplitude):.1%}")
+
     st.write(
+        "The length of the arrow represents the absolute value of the amplitude. "
+        "The angle measured counterclockwise from the positive real axis is called its **phase**.\n\n"
         "Changing the phase rotates the arrow without changing its length. "
         "Therefore, the probability associated with that amplitude remains unchanged."
     )
@@ -284,18 +331,20 @@ if st.session_state.screen == "intermediate":
     )
 
     st.markdown(
-        "| State vector (rounded) | Relative phase |\n"
-        "| --- | --- |\n"
-        "| [0.707, 0.707] | 0° |\n"
-        "| [0.707, −0.707] | 180° |"
+        "| Quantum state | State vector (rounded) | Relative phase | Measuring 0 | Measuring 1 |\n"
+        "| --- | --- | --- | --- | --- |\n"
+        "| \\|+⟩ | [0.707, 0.707] | 0° | 50% | 50% |\n"
+        "| \\|−⟩ | [0.707, −0.707] | 180° | 50% | 50% |"
     )
 
+    st.caption("State vectors are rounded to three decimal places.")
+
     st.write(
-        "Both states have equal probabilities of measuring 0 and 1, "
-        "but they are different quantum states.\n\n"
+        "Both states have the same probabilities of measuring 0 and 1, "
+        "but their different relative phases make them different quantum states.\n\n"
         "In contrast, rotating both amplitudes by the same angle "
         "does not change their relative phase. "
-        "This is called a **global phase change** and does not change the physical quantum state."
+        "This is called a **global phase change**, which preserves the quantum state."
     )
 
     st.divider()
@@ -313,7 +362,7 @@ if st.session_state.screen == "intermediate":
         "| --- | --- | --- |\n"
         "| Z | Pauli-Z | Multiplies the second amplitude by −1 (180° phase change). |\n"
         "| S | Phase | Multiplies the second amplitude by i (90° phase change). |\n"
-        "| Y | Pauli-Y | Swaps the amplitudes, then multiplies the first by −i and the second by i. |\n"
+        "| **Y** | Pauli-Y | Swaps the amplitudes, then multiplies the first by −i and the second by\u00a0i. |\n"
         "| T | 45° Phase | Multiplies the second amplitude by $\\frac{1+i}{\\sqrt{2}}$ (45° phase change). |"
     )
 
@@ -328,8 +377,10 @@ if st.session_state.screen == "intermediate":
     st.subheader("6. Phase and Quantum Interference")
 
     st.write(
-        "Recall from Level 4 that quantum states with the same probabilities "
-        "of measuring 0 and 1 can behave differently when gates are applied.\n\n"
+        "Recall from Level 4 that |+⟩ and |−⟩ have the same probabilities "
+        "of measuring 0 and 1 but differ in the sign of their second amplitude. "
+        "This difference can cause the two states to behave differently "
+        "when quantum gates are applied.\n\n"
         "The Hadamard gate adds and subtracts the two amplitudes, "
         "then divides each result by $\\sqrt{2}$."
     )
@@ -338,11 +389,13 @@ if st.session_state.screen == "intermediate":
         r"[a,b]\rightarrow" r"\left[\frac{a+b}{\sqrt{2}},\frac{a-b}{\sqrt{2}}\right]"
     )
 
+    st.write("The table shows how applying the H gate changes each state.")
+
     st.markdown(
-        "| Initial state vector (rounded) | After applying H |\n"
-        "| --- | --- |\n"
-        "| [0.707, 0.707] | [1, 0] |\n"
-        "| [0.707, −0.707] | [0, 1] |"
+        "| State | State vector (rounded) | Measuring 0 | Measuring 1 |\n"
+        "| --- | --- | --- | --- |\n"
+        "| \\|+⟩ → \\|0⟩ | [0.707, 0.707] → [1, 0] | 50% → 100% | 50% → 0% |\n"
+        "| \\|−⟩ → \\|1⟩ | [0.707, −0.707] → [0, 1] | 50% → 0% | 50% → 100% |"
     )
 
     st.write(
@@ -355,8 +408,10 @@ if st.session_state.screen == "intermediate":
 
     if st.button("Continue Lab", width="stretch", type="primary"):
         st.session_state.screen = "lab"
+        st.session_state.scroll_to_top = True
         st.rerun()
 
+    scroll_if_requested()
     st.stop()
 
 with st.sidebar.expander("How to Play", expanded=False):
@@ -381,7 +436,7 @@ if "level_progress" not in st.session_state:
 level = levels[st.session_state.level_index]
 
 st.subheader(f"Level {level["level_number"]}: {level["level_title"]}")
-st.write(f"Objective: {level['objective']}")
+st.write(f"**Objective:** {level['objective']}")
 
 if "state" not in st.session_state:
     st.session_state.state = level["initial_state"].copy()
@@ -412,6 +467,7 @@ with st.sidebar.expander("Levels", expanded=True):
             save_level_progress()
             st.session_state.level_index = index
             load_level_progress(index)
+            st.session_state.scroll_to_top = True
             st.rerun()
 
 with st.sidebar.expander("Quantum Gate Guide", expanded=False):
@@ -420,11 +476,13 @@ with st.sidebar.expander("Quantum Gate Guide", expanded=False):
 
 if st.sidebar.button("Review Introduction", width="stretch"):
     st.session_state.screen = "intro"
+    st.session_state.scroll_to_top = True
     st.rerun()
 
 if level["level_number"] >= 6:
     if st.sidebar.button("Review Intermediate Concepts", width="stretch"):
         st.session_state.screen = "intermediate"
+        st.session_state.scroll_to_top = True
         st.rerun()
 
 current_col, target_col = st.columns(2)
@@ -436,9 +494,9 @@ with target_col:
     display_state("Target State", target_state)
 
 p0, p1 = get_probabilities(st.session_state.state)
-st.write(f"Probability of measuring 0: {p0:.1%}")
+st.write(f"**Probability of measuring 0:** {p0:.1%}")
 st.progress(float(p0))
-st.write(f"Probability of measuring 1: {p1:.1%}")
+st.write(f"**Probability of measuring 1:** {p1:.1%}")
 st.progress(float(p1))
 
 gate_cols = st.columns(len(level["available_gates"]) + 1)
@@ -454,13 +512,24 @@ for index, gate in enumerate(level["available_gates"]):
 if gate_cols[-1].button("Reset", width="stretch", type="secondary"):
     st.session_state.state = level["initial_state"].copy()
     st.session_state.gate_history.clear()
-    st.write("Puzzle reset.")
     st.rerun()
 
-st.write(f"Applied Gate Sequence: {' → '.join(st.session_state.gate_history)}")
+st.write(f"**Applied Gate Sequence**: {' → '.join(st.session_state.gate_history)}")
 st.write(
-    f"Moves: {len(st.session_state.gate_history)} | Optimal moves: {level['optimal_moves']}"
+    f"**Moves:** {len(st.session_state.gate_history)} | **Optimal moves:** {level['optimal_moves']}"
 )
+
+with st.expander("Bloch Sphere", expanded=True):
+    st.write(
+        "The **Bloch sphere** represents a qubit's quantum state as a point on its surface. "
+        "The top and bottom represent |0⟩ and |1⟩, while states along the equator "
+        "have equal probabilities of measuring 0 or 1."
+    )
+
+    st.caption("Drag to rotate the sphere.")
+
+    fig = create_bloch_sphere(st.session_state.state, level["target_state"])
+    st.plotly_chart(fig, config={"displayModeBar": False, "scrollZoom": False})
 
 if not puzzle_solved:
     with st.expander("Need a Hint?", expanded=False):
@@ -515,6 +584,7 @@ if puzzle_solved:
                 if level["level_number"] == 6 and is_new_level:
                     st.session_state.screen = "intermediate"
 
+                st.session_state.scroll_to_top = True
                 st.rerun()
 
         else:
@@ -527,7 +597,10 @@ if puzzle_solved:
                 st.session_state.level_index = 0
                 st.session_state.state = levels[0]["initial_state"].copy()
                 st.session_state.gate_history.clear()
+                st.session_state.scroll_to_top = True
                 st.rerun()
 
     elif answer is not None:
         st.info("Not quite!")
+
+scroll_if_requested()
