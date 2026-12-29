@@ -11,6 +11,8 @@ from quantum import (
 from formatting import format_state, format_amplitude
 from visualizations import create_complex_plane, create_bloch_sphere
 
+st.set_page_config(page_title="Qubit Explorer")
+
 
 def scroll_if_requested():
     if not st.session_state.get("scroll_to_top", False):
@@ -76,7 +78,9 @@ if "screen" not in st.session_state:
 
 if st.session_state.screen == "intro":
 
-    st.header("Quantum Computing Lab")
+    st.header("Qubit Explorer")
+
+    st.write("**An Interactive Quantum Computing Lab**")
 
     st.write(
         "Explore the fundamentals of quantum computing by solving puzzles, "
@@ -234,9 +238,9 @@ if st.session_state.screen == "intro":
 
     st.divider()
     if "level_index" not in st.session_state:
-        button_label = "Start Lab"
+        button_label = "**Start**"
     else:
-        button_label = "Resume Lab"
+        button_label = "**Resume**"
     if st.button(button_label, width="stretch", type="primary"):
         st.session_state.screen = "lab"
         st.session_state.scroll_to_top = True
@@ -406,7 +410,7 @@ if st.session_state.screen == "intermediate":
 
     st.divider()
 
-    if st.button("Continue Lab", width="stretch", type="primary"):
+    if st.button("**Continue**", width="stretch", type="primary"):
         st.session_state.screen = "lab"
         st.session_state.scroll_to_top = True
         st.rerun()
@@ -567,7 +571,7 @@ if puzzle_solved:
         st.write(level["learning_note"])
 
         if st.session_state.level_index < len(levels) - 1:
-            if st.button("Next Level", width="stretch", type="primary"):
+            if st.button("**Next Level**", width="stretch", type="primary"):
                 save_level_progress()
                 st.session_state.level_index += 1
 
@@ -590,7 +594,7 @@ if puzzle_solved:
         else:
             st.success("Congratulations! You have successfully completed all levels.")
 
-            if st.button("Play Again", width="stretch", type="primary"):
+            if st.button("**Play Again**", width="stretch", type="primary"):
                 st.session_state.unlocked_level_index = 0
                 st.session_state.completed_level_index = -1
                 st.session_state.level_progress.clear()
