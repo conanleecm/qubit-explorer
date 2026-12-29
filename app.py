@@ -87,6 +87,8 @@ if st.session_state.screen == "intro":
         "experimenting with quantum gates and discovering how quantum states change."
     )
 
+    st.caption("For the best experience, use a desktop or laptop.")
+
     st.divider()
     st.subheader("1. From Bits to Qubits")
 
